@@ -1,0 +1,39 @@
+name: depscan-check
+on: workflow_dispatch
+jobs:
+  depscan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Create sample SnakeYAML Maven project
+        run: |
+          mkdir -p sample-app/src/main/java
+          cat << 'EOF' > sample-app/pom.xml
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>com.test</groupId>
+            <artifactId>sample-app</artifactId>
+            <version>1.0.0</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>1.33</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+      - name: Install and run OWASP dep-scan (app-only DB)
+        run: |
+          pip install owasp-depscan
+          depscan --version
+          depscan-vdb download --scope app
+          depscan --src ./sample-app --reports-dir ./depscan-reports --profile appsec
+          ls -la ./depscan-reports
